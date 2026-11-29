@@ -12,8 +12,8 @@ export const postsService = {
   },
 
   likePost: (postId) => api.post(`/likes/post/${postId}`),
-  getComments: (postId, page = 1, limit = 20) => api.get(`/comments/post/${postId}?page=${page}&limit=${limit}`),
-  commentPost: (postId, content ) => api.post(`/comments/post/${postId}`, { content }),
+  getComments: (postId, page = 1, limit = 20) => api.get(`/comments/${postId}?page=${page}&limit=${limit}`),
+  commentPost: (postId, content) => api.post(`/comments/${postId}`, { content }),
 
   deletePost: (postId) => api.delete(`/posts/${postId}`),
 

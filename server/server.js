@@ -27,6 +27,7 @@ import notificationRoutes from "./routes/notificationRoutes.js";
 import initSocket from "./sockets/chatSocket.js";
 import { createIndexes, createGoogleIdIndex } from "./config/dbIndexes.js";
 import { testEmailConnection } from "./utils/mail.js";
+import { ApiError } from "./utils/ApiError.js";
 
 // Express application factory
 export const createApp = () => {
@@ -47,7 +48,7 @@ export const createApp = () => {
                 return callback(null, true);
             }
 
-            return callback(new Error("Origin is not allowed by CORS"));
+            return callback(null, false);
         },
         credentials: true,
     }));

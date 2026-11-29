@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatDistanceToNow } from 'date-fns'
 import { FiHeart, FiMessageCircle, FiShare2 } from 'react-icons/fi'
-import { useAuth } from '../../context/AuthContext'
 import toast from 'react-hot-toast'
 import { getAvatarUrl } from '../../utils/avatar'
 

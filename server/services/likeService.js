@@ -65,7 +65,7 @@ export async function toggleLike({ userId, targetType, targetId, replyId = null 
           updatedTarget = await Comment.findOneAndUpdate(
             { _id: targetId, "replies._id": replyId },
             { $inc: { "replies.$.likesCount": delta } },
-            { new: true, session }
+            { returnDocument: "after", session }
           );
 
           const reply = updatedTarget?.replies.id(replyId);
@@ -81,7 +81,7 @@ export async function toggleLike({ userId, targetType, targetId, replyId = null 
         updatedTarget = await config.Model.findByIdAndUpdate(
           targetId,
           { $inc: { likesCount: delta } },
-          { new: true, session }
+          { returnDocument: "after", session }
         );
 
         return {

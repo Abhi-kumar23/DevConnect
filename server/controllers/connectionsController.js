@@ -50,9 +50,9 @@ const sendRequest = asyncHandler(async (req, res) => {
 
     // Create notification
     await Notification.upsertNotification({
-        recipient: recipientId,
+        recipient: targetUser._id,
         sender: req.user._id,
-        dedupeKey: `connection-request:${req.user._id}:${recipientId}`,
+        dedupeKey: `connection-request:${req.user._id}:${targetUser._id}`,
         type: "connection_request",
         title: "New Connection Request",
         message: `${req.user.firstName} ${req.user.lastName} sent you a connection request`,
@@ -75,6 +75,12 @@ const acceptRequest = asyncHandler(async (req, res) => {
         throw new ApiError(400, "No pending request from this user");
     }
 
+    const requester = await User.findById(userId);
+
+    if (!requester) {
+        throw new ApiError(404, "User not found");
+    }
+
     // Add to connections for current user
     currentUser.connections.push(userId);
     currentUser.pendingRequests = currentUser.pendingRequests.filter(
@@ -83,20 +89,17 @@ const acceptRequest = asyncHandler(async (req, res) => {
     await currentUser.save();
 
     // Also add to the other user's connections
-    const requester = await User.findById(userId);
-    if (requester) {
-        if (!hasUserId(requester.connections, req.user._id)) {
-            requester.connections.push(req.user._id);
-            await requester.save();
-        }
+    if (!hasUserId(requester.connections, req.user._id)) {
+        requester.connections.push(req.user._id);
+        await requester.save();
     }
 
     // Create notification for the requester
     await Notification.upsertNotification({
-        recipient: requesterId,
+        recipient: requester._id,
         sender: req.user._id,
-        dedupeKey: `connection-accepted:${req.user._id}:${requesterId}`,
-        type: "connection_accepted",
+        dedupeKey: `connection-accepted:${req.user._id}:${requester._id}`,
+        type: "connection_accept",
         title: "Connection Request Accepted",
         message: `${req.user.firstName} ${req.user.lastName} accepted your connection request`,
         data: { userId: req.user._id },

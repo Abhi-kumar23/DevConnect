@@ -66,6 +66,4 @@ likeSchema.index(
   }
 );
 
-likeSchema.index({ targetType: 1, targetId: 1, replyId: 1, createdAt: -1 });
-
 export default mongoose.model("Like", likeSchema);

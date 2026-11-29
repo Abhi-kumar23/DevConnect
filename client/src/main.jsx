@@ -21,32 +21,29 @@ const queryClient = new QueryClient({
 // Get Client ID from environment variable
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
-// Only wrap with GoogleOAuthProvider if client ID exists
-const AppWithProviders = () => {
-    return (
-      <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-        <QueryClientProvider client={queryClient}>
-          <BrowserRouter>
-            <AuthProvider>
-              <App />
-              <Toaster position="top-right" />
-            </AuthProvider>
-          </BrowserRouter>
-        </QueryClientProvider>
-      </GoogleOAuthProvider>
-    )
-  
-  // Fallback without Google login
-  return (
+const AppProviders = ({ children }) => (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthProvider>
-          <App />
-          <Toaster position="top-right" />
+          {children}
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>
+)
+
+const AppWithProviders = () => {
+  const app = (
+    <AppProviders>
+      <App />
+      <Toaster position="top-right" />
+    </AppProviders>
   )
+
+  return GOOGLE_CLIENT_ID ? (
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+      {app}
+    </GoogleOAuthProvider>
+  ) : app
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(
