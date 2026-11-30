@@ -7,6 +7,14 @@ if (!baseUrl) {
   throw new Error("BASE_URL is required. Use localhost or staging.");
 }
 
+if (
+  !/localhost|127\.0\.0\.1|staging/i.test(baseUrl || "") &&
+  __ENV.ALLOW_PRODUCTION !== "true"
+) {
+  throw new Error("Production target requires explicit approval.");
+}
+
+
 export const options = {
   stages: [
     { duration: "30s", target: 50 },

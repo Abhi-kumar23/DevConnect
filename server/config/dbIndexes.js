@@ -165,7 +165,7 @@ export const createIndexes = async () => {
       { recipient: 1, dedupeKey: 1 },
       {
         unique: true,
-        name: "recipient_dedupeKey_unique",
+        name: "recipient_1_dedupeKey_1",
         partialFilterExpression: {
           dedupeKey: { $type: "string" },
         },
