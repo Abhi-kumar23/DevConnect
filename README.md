@@ -1,87 +1,107 @@
 # DevConnect
 
-A full-stack social network built for developers. Users sign up, build a public profile, share posts, grow a connection graph, collaborate on team projects, and chat in real time—similar in spirit to a professional developer community, not a generic CRUD demo.
+A full-stack social network built for developers. Users can create developer profiles, share posts, build professional connections, collaborate on projects, and communicate in real time.
+
+**Live Demo:** [DevConnect](https://dev-connect-theta-taupe.vercel.app/)
+
+**Backend:** [Render API](https://devconnect-o1py.onrender.com/)
+
+**Repository:** [GitHub](https://github.com/Abhi-kumar23/DevConnect)
 
 ---
 
-## Table of contents
+## Table of Contents
 
-- [What this project does](#what-this-project-does)
+- [Overview](#overview)
 - [Features](#features)
 - [Architecture](#architecture)
-- [Tech stack](#tech-stack)
-- [Repository layout](#repository-layout)
-- [How the app works](#how-the-app-works)
-- [Data model](#data-model)
-- [API overview](#api-overview)
-- [Real-time (Socket.IO)](#real-time-socketio)
-- [Prerequisites](#prerequisites)
-- [Quick start](#quick-start)
-- [Environment variables](#environment-variables)
-- [Run with Docker](#run-with-docker)
-- [Local development](#local-development)
-- [Scripts & quality checks](#scripts--quality-checks)
+- [Tech Stack](#tech-stack)
+- [Repository Structure](#repository-structure)
+- [How the Application Works](#how-the-application-works)
+- [Data Model](#data-model)
+- [API Overview](#api-overview)
+- [Real-Time Communication](#real-time-communication)
+- [Getting Started](#getting-started)
+- [Environment Variables](#environment-variables)
+- [Docker Setup](#docker-setup)
+- [Testing](#testing)
+- [Load Testing](#load-testing)
 - [CI/CD](#cicd)
-- [Production deployment notes](#production-deployment-notes)
+- [Production Deployment](#production-deployment)
 - [Troubleshooting](#troubleshooting)
 
 ---
 
-## What this project does
+## Overview
 
-DevConnect is a **monorepo** with two apps:
+DevConnect is a full-stack developer networking platform built using the MERN stack.
 
-| Part | Folder | Role |
-|------|--------|------|
-| **Frontend** | `client/` | React SPA (Vite). Routes, UI, API calls, Socket.IO client. |
-| **Backend** | `server/` | Express REST API, JWT auth, MongoDB persistence, optional Redis rate limits, Socket.IO server, Cloudinary uploads, email OTP. |
+The application consists of two main components:
 
-The frontend talks to the backend over **HTTP** (`/api/...`) and **WebSockets** (`/socket.io/`) for presence, typing indicators, and live updates tied to chat.
+| Component | Directory | Responsibility |
+|---|---|---|
+| Frontend | `client/` | React SPA, UI, routing, API integration and Socket.IO client |
+| Backend | `server/` | Express REST API, authentication, MongoDB persistence and Socket.IO server |
+
+The frontend communicates with the backend through HTTP APIs and WebSockets for real-time communication, online presence and typing indicators.
 
 ---
 
 ## Features
 
-### Authentication & accounts
+### Authentication and Security
+- Email registration with OTP verification.
+- Login using email/password or Google OAuth.
+- JWT-based authentication with access and refresh tokens.
+- HTTP-only cookie-based authentication.
+- Refresh token rotation.
+- Protected API routes and authorization middleware.
+- Redis-backed rate limiting with in-memory fallback.
 
-- Register with email; verify via **OTP** (email when configured, otherwise OTP logged in the server console in development).
-- Login with email/password or **Google OAuth** (when `GOOGLE_*` and client `VITE_GOOGLE_CLIENT_ID` are set).
-- **JWT access tokens** (Bearer header or cookie) plus **refresh tokens** for session renewal.
-- Rate limits on login, registration, OTP send/verify (Redis-backed when `REDIS_URL` is set).
+### Developer Profiles and Discovery
+- Customizable developer profiles.
+- Bio, skills, location, social links, avatar and cover photo.
+- Public user profiles.
+- Global search for users and content.
 
-### Profiles & discovery
-
-- Rich developer profile: bio, skills, location, social links, avatar, cover photo.
-- Edit your profile; view **your** profile or **any user’s public profile** by ID.
-- **Global search** for users and content.
-
-### Social feed
-
-- Create **text and image posts** (images via Cloudinary, max 5 MB).
-- **Feed** with public or connections-only visibility.
-- **Likes and comments** on posts; delete your own posts.
+### Social Feed
+- Create text and image posts.
+- Public and connections-only post visibility.
+- Like and comment functionality.
+- Delete owned posts.
+- Feed pagination.
 
 ### Connections
+- Send, accept and reject connection requests.
+- View pending requests.
+- Discover connection suggestions.
+- Maintain mutual connection relationships.
 
-- Send, accept, and reject **connection requests**.
-- Pending requests list and **connection suggestions**.
+### Project Collaboration
+- Create public and private projects.
+- Add project descriptions and technology stacks.
+- Submit join requests for private projects.
+- Accept or reject membership requests.
+- Project-specific group chat.
 
-### Projects
+### Real-Time Messaging
+- One-to-one messaging.
+- Project group messaging.
+- Online user tracking.
+- Typing indicators.
+- Socket.IO-based real-time events.
 
-- Create **public or private** projects with tech stack and description.
-- **Join requests** for private projects; owners accept or reject members.
-- **Project group chat** (REST messages + dedicated chat UI route).
+### Notifications
+- In-app notifications.
+- Read/unread notification states.
+- Unread notification count.
+- Mark notifications as read and clear notifications.
 
-### Messaging & notifications
-
-- **Direct messages** between users (1:1 chats).
-- **Notifications** (read/unread, clear, unread count).
-- **Online presence** and typing indicators over Socket.IO.
-
-### UI
-
-- Responsive layout with desktop navbar and mobile navigation.
-- React Query for server state; toast feedback; protected routes for authenticated areas.
+### User Interface
+- Responsive desktop and mobile layouts.
+- Protected routes.
+- React Query for server-state management.
+- Toast notifications and interactive UI components.
 
 ---
 
@@ -89,374 +109,601 @@ The frontend talks to the backend over **HTTP** (`/api/...`) and **WebSockets** 
 
 ```mermaid
 flowchart TB
-  subgraph browser [Browser]
-    SPA[React SPA]
-  end
+    User[User / Browser]
 
-  subgraph docker [Docker Compose optional]
-    NGINX[nginx web]
-    API[Express + Socket.IO]
-    MONGO[(MongoDB)]
-    REDIS[(Redis)]
-  end
+    subgraph Frontend
+        React[React 19 + Vite]
+        Router[React Router]
+        Query[TanStack React Query]
+    end
 
-  subgraph external [External services]
-    CLD[Cloudinary]
-    GMAIL[Google OAuth / Gmail API]
-  end
+    subgraph Backend
+        Express[Express 5 REST API]
+        Socket[Socket.IO Server]
+        Auth[JWT Authentication]
+        RateLimit[Rate Limiting]
+    end
 
-  SPA -->|HTTP /api| NGINX
-  SPA -->|WebSocket /socket.io| NGINX
-  NGINX --> API
-  API --> MONGO
-  API --> REDIS
-  API --> CLD
-  API --> GMAIL
+    subgraph Storage
+        Mongo[(MongoDB)]
+        Redis[(Redis)]
+    end
+
+    subgraph External Services
+        Cloudinary[Cloudinary]
+        Google[Google OAuth]
+        Email[Email Service]
+    end
+
+    User --> React
+    React --> Router
+    React --> Query
+    React -->|HTTP /api| Express
+    React <-->|WebSocket| Socket
+
+    Express --> Auth
+    Express --> RateLimit
+    Express --> Mongo
+    RateLimit --> Redis
+    Socket --> Mongo
+
+    Express --> Cloudinary
+    Express --> Google
+    Express --> Email
 ```
 
-**Development (no Docker app containers):** Vite dev server on port **3000** proxies `/api` to the API on **8000**. Socket.IO connects to the API origin (or `VITE_SOCKET_URL`).
+### Deployment Architecture
 
-**Docker full stack:** nginx on port **80** serves the built SPA and reverse-proxies `/api`, `/socket.io/`, and `/health` to the API container. MongoDB and Redis run as sibling containers.
+- **Frontend:** Deployed on Vercel.
+- **Backend:** Deployed on Render.
+- **Database:** MongoDB Atlas.
+- **Caching and rate limiting:** Redis.
+- **Media storage:** Cloudinary.
+
+Docker Compose is also available for running the application locally in containers.
 
 ---
 
-## Tech stack
+## Tech Stack
 
 | Layer | Technologies |
-|-------|----------------|
-| Frontend | React 19, Vite, React Router, TanStack React Query, Tailwind CSS, Axios, Socket.IO Client |
-| Backend | Node.js 20+, Express 5, Mongoose, Socket.IO, JWT, express-validator, Multer |
-| Data | MongoDB (primary database), Redis (optional, distributed rate limiting) |
-| Media | Cloudinary |
-| Email / OAuth | Nodemailer, Mailgen, Google Auth Library / Google APIs |
-| Ops | Docker, Docker Compose, nginx, GitHub Actions (CI/CD), GHCR |
+|---|---|
+| Frontend | React 19, Vite, React Router, TanStack React Query |
+| Styling | Tailwind CSS |
+| Backend | Node.js, Express 5 |
+| Database | MongoDB, Mongoose |
+| Caching | Redis |
+| Authentication | JWT, Google OAuth |
+| Real-Time | Socket.IO |
+| Media Storage | Cloudinary |
+| Email | Nodemailer, Mailgen, Google APIs |
+| Testing | Node.js Test Runner, Supertest, Vitest, React Testing Library |
+| Load Testing | k6 |
+| DevOps | Docker, Docker Compose, GitHub Actions |
+| Deployment | Vercel, Render |
 
 ---
 
-## Repository layout
+## Repository Structure
 
-```
-devconnect/
-├── client/                 # React frontend
+```text
+DevConnect/
+│
+├── client/
 │   ├── src/
-│   │   ├── pages/          # Route-level screens (Home, Chat, Projects, …)
-│   │   ├── components/     # Layout, posts, notifications, shared UI
-│   │   ├── context/        # AuthContext (user session)
-│   │   └── services/       # API wrappers (api.js, posts, chat, …)
-│   ├── Dockerfile          # Multi-stage: Vite build → nginx
-│   └── nginx.conf          # SPA + API/WebSocket proxy (used in Docker)
+│   │   ├── pages/
+│   │   ├── components/
+│   │   ├── context/
+│   │   └── services/
+│   ├── Dockerfile
+│   ├── nginx.conf
+│   └── package.json
+│
 ├── server/
-│   ├── config/             # DB, Redis, env, indexes
-│   ├── controllers/        # Route handlers
-│   ├── middlewares/         # JWT, uploads, validation
-│   ├── models/             # Mongoose schemas
-│   ├── routes/             # Express routers
-│   ├── sockets/            # Socket.IO auth & events
-│   ├── utils/              # Mail, rate limit helpers, errors
-│   └── server.js           # App entry point
-├── docker-compose.yml      # mongodb, redis, server, web (nginx)
-├── docker-compose.prod.yml # Pull pre-built GHCR images (CD)
-└── .github/workflows/      # ci.yml, cd.yml
+│   ├── config/
+│   ├── controllers/
+│   ├── middlewares/
+│   ├── models/
+│   ├── routes/
+│   ├── sockets/
+│   ├── tests/
+│   ├── utils/
+│   ├── server.js
+│   └── package.json
+│
+├── load/
+│   └── k6/
+│       ├── read-10-100.js
+│       └── read-200.js
+│
+├── .github/
+│   └── workflows/
+│       ├── ci.yml
+│       └── deploy-check.yml
+│
+├── docker-compose.yml
+└── README.md
 ```
 
 ---
 
-## How the app works
+## How the Application Works
 
-### Authentication flow
+### Authentication Flow
 
-1. User registers → OTP sent (or printed in dev) → email verified → account active.
-2. Login returns access + refresh tokens; the client stores the access token and sends `Authorization: Bearer <token>` on API calls (cookies also supported on the server).
-3. On **401**, the client tries `POST /api/auth/refresh-token`, then retries the request or redirects to login.
+1. A user registers with an email address.
+2. An OTP is generated and sent for email verification.
+3. After successful verification, the account becomes active.
+4. Login generates access and refresh tokens.
+5. The backend uses HTTP-only cookies for authentication.
+6. Refresh token rotation supports session renewal.
 
 ### Authorization
 
-Most `/api/*` routes (except auth and health) use `verifyJWT` middleware, which loads the user from MongoDB and attaches `req.user`.
+Protected API routes use JWT authentication middleware.
 
-### Posts & images
+The middleware validates the user's access token and attaches the authenticated user to the request.
 
-Uploads hit Multer temporarily; the server uploads to **Cloudinary**, saves URLs on the user/post documents, and removes temp files.
+### Media Uploads
 
-### Rate limiting
+- Multer handles incoming file uploads.
+- Cloudinary stores uploaded images.
+- Image URLs are saved in MongoDB.
+- Temporary uploaded files are removed after processing.
 
-Global API limiter plus stricter limits on auth and OTP routes. With **`REDIS_URL`**, counters are shared across API instances; without it, limits are in-memory (fine for single-process dev).
+### Rate Limiting
 
----
+The backend uses rate limiting for API protection, with stricter limits on authentication and OTP endpoints.
 
-## Data model
-
-MongoDB collections (Mongoose models in `server/models/`):
-
-| Model | Purpose |
-|-------|---------|
-| `User` | Credentials, refresh token, core account fields |
-| `Profile` | Public-facing profile data linked to user |
-| `Post` | Feed posts, visibility, likes array, image URL |
-| `Comment` | Threaded comments on posts |
-| `Like` | Like relationships (posts/comments where used) |
-| `Chat` | 1:1 conversation metadata and participants |
-| `Message` | Chat messages |
-| `Project` | Projects, members, visibility, join workflow |
-| `ProjectGroupChat` | Project-scoped group messages |
-| `Notification` | In-app notifications |
-| `OTP` | Email verification codes (TTL index for expiry) |
-
-Indexes for feeds, search, chats, and notifications are created at startup via `config/dbIndexes.js`.
+Redis can be used to share rate-limit counters across multiple backend instances. Without Redis, the application falls back to in-memory rate limiting.
 
 ---
 
-## API overview
+## Data Model
 
-Base URL: **`/api`**. Protected routes require a valid JWT unless noted.
+The application uses MongoDB with Mongoose models.
 
-| Prefix | Responsibility |
-|--------|----------------|
-| `/api/auth` | Register, OTP, login, Google login, refresh, logout, current user |
-| `/api/profiles` | CRUD-style profile ops, avatar/cover upload, search users |
-| `/api/posts` | Create post, feed, user posts, like, comment, delete |
-| `/api/projects` | List/create projects, join flow, project chat messages |
-| `/api/connections` | Requests, accept/reject, list connections, suggestions |
-| `/api/chats` | Send message, list messages, mark read |
+| Model | Responsibility |
+|---|---|
+| User | Authentication and account information |
+| Profile | Developer profile information |
+| Post | Social feed posts and visibility |
+| Comment | Comments associated with posts |
+| Like | Like relationships |
+| Chat | One-to-one conversation metadata |
+| Message | Chat messages |
+| Project | Projects, members and visibility |
+| ProjectGroupChat | Project group messages |
+| Notification | In-app notifications |
+| OTP | Email verification codes |
+
+Database indexes are configured in `server/config/dbIndexes.js` to support application queries and improve data access efficiency.
+
+---
+
+## API Overview
+
+Base URL: `/api`
+
+Protected routes require valid authentication unless explicitly excluded.
+
+| API Prefix | Responsibility |
+|---|---|
+| `/api/auth` | Registration, OTP, login, Google login, refresh and logout |
+| `/api/profiles` | Profile management, image uploads and user search |
+| `/api/posts` | Posts, feeds, likes, comments and deletion |
+| `/api/projects` | Project creation, membership and project chat |
+| `/api/connections` | Connection requests and connection management |
+| `/api/chats` | Direct messages and chat management |
 | `/api/search` | Global search |
-| `/api/notifications` | List, mark read, clear, unread count |
+| `/api/notifications` | Notifications, read status and unread count |
 
-**Health:** `GET /health` — liveness check (not under `/api`).
+### Health Endpoint
 
----
+```http
+GET /health
+```
 
-## Real-time (Socket.IO)
-
-Server: `server/sockets/chatSocket.js`. Client connects with `auth: { token: accessToken }`.
-
-| Event (client → server) | Purpose |
-|-------------------------|---------|
-| `joinChat` | Join room for a 1:1 chat (validated participant) |
-| `joinProjectChat` | Join room for project group chat (validated member) |
-| `typing` / `stopTyping` | Typing indicators in a chat room |
-
-| Event (server → client) | Purpose |
-|-------------------------|---------|
-| `onlineUsers` | List of user IDs currently connected |
-
-Message **content** is persisted via REST (`/api/chats`, project chat routes); Socket.IO handles presence and typing.
+Returns backend health information, including the deployed Git commit SHA when running on Render.
 
 ---
 
-## Prerequisites
+## Real-Time Communication
 
-- **Node.js 20+** and npm (for local dev)
-- **MongoDB** (local, Docker, or Atlas)
-- **Cloudinary** account (required for avatars, covers, post images)
-- **Redis** (optional; recommended for production rate limits)
-- **Docker & Docker Compose** (optional; for containerized stack)
+DevConnect uses Socket.IO for real-time communication.
+
+**Server implementation:** `server/sockets/chatSocket.js`
+
+| Event | Direction | Responsibility |
+|---|---|---|
+| `joinChat` | Client → Server | Join a validated one-to-one chat room |
+| `joinProjectChat` | Client → Server | Join a project group chat |
+| `typing` | Client → Server | Notify other users about typing |
+| `stopTyping` | Client → Server | Stop typing notification |
+| `onlineUsers` | Server → Client | Provide currently connected user IDs |
+
+Message content is persisted through REST APIs, while Socket.IO handles real-time presence and typing events.
 
 ---
 
-## Quick start
+## Getting Started
 
-**Fastest path with Docker (app + database + Redis + nginx):**
+### Prerequisites
+
+- Node.js 20+
+- npm
+- MongoDB (local instance or MongoDB Atlas)
+- Cloudinary account for image uploads
+- Redis (optional)
+- Docker and Docker Compose (optional)
+
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/Abhi-kumar23/DevConnect.git
+
 cd DevConnect
-cp server/.env.example server/.env
-# Edit server/.env: JWT secrets, Cloudinary keys, etc.
-
-docker compose up -d --build
 ```
 
-Open **http://localhost**.
-
-**Classic local dev (hot reload on frontend):**
+### 2. Configure Backend Environment
 
 ```bash
 cp server/.env.example server/.env
+```
+
+Configure the required environment variables in `server/.env`.
+
+### 3. Configure Frontend Environment
+
+```bash
 cp client/.env.example client/.env
-# Fill server/.env (required) and client/.env as needed
-
-docker compose up -d mongodb redis   # optional but recommended
-
-cd server && npm install && npm run dev
-cd client && npm install && npm run dev
 ```
 
-Open **http://localhost:3000**.
+Configure the frontend variables if required.
+
+### 4. Install Dependencies
+
+Backend:
+
+```bash
+cd server
+npm install
+```
+
+Frontend, in a separate terminal:
+
+```bash
+cd client
+npm install
+```
+
+### 5. Start the Application
+
+Start the backend:
+
+```bash
+cd server
+npm run dev
+```
+
+Start the frontend in another terminal:
+
+```bash
+cd client
+npm run dev
+```
+
+Open:
+
+```text
+http://localhost:3000
+```
+
+Backend:
+
+```text
+http://localhost:8000
+```
 
 ---
 
-## Environment variables
+## Environment Variables
 
-### Server (`server/.env`)
+### Backend (`server/.env`)
 
-Copy from `server/.env.example`.
+Copy the example file:
+
+```bash
+cp server/.env.example server/.env
+```
 
 | Variable | Required | Description |
-|----------|----------|-------------|
-| `PORT` | No | API port (default `8000`) |
-| `NODE_ENV` | No | `development` / `production` |
-| `CLIENT_URL` | Yes* | Comma-separated browser origins for CORS |
+|---|---|---|
+| `PORT` | No | Backend port, defaults to `8000` |
+| `NODE_ENV` | No | Application environment |
+| `CLIENT_URL` | Yes* | Allowed frontend origins |
 | `MONGO_URI` | Yes | MongoDB connection string |
-| `REDIS_URL` | No | Redis URL; omit for in-memory rate limits |
-| `ACCESS_TOKEN_SECRET` | Yes | Long random string for JWT access tokens |
-| `REFRESH_TOKEN_SECRET` | Yes | Long random string for refresh tokens |
-| `CLOUDINARY_*` | Yes | Cloud name, API key, secret for uploads |
-| `GOOGLE_CLIENT_ID` | No | Google sign-in (server verification) |
-| `GOOGLE_CLIENT_SECRET` | No | Google OAuth |
-| `GOOGLE_REFRESH_TOKEN` | No | Gmail API refresh token for sending mail |
-| `GOOGLE_USER_EMAIL` | No | Sender address for OTP emails |
+| `REDIS_URL` | No | Redis connection string |
+| `ACCESS_TOKEN_SECRET` | Yes | JWT access token secret |
+| `REFRESH_TOKEN_SECRET` | Yes | JWT refresh token secret |
+| `CLOUDINARY_*` | Yes | Cloudinary credentials |
+| `GOOGLE_CLIENT_ID` | No | Google OAuth client ID |
+| `GOOGLE_CLIENT_SECRET` | No | Google OAuth client secret |
+| `GOOGLE_REFRESH_TOKEN` | No | Gmail API refresh token |
+| `GOOGLE_USER_EMAIL` | No | Email sender address |
 
-\*Required in production; defaults exist for local dev.
+*Some variables are optional during local development but required for corresponding production features.
 
-### Client (`client/.env`)
-
-Copy from `client/.env.example`.
+### Frontend (`client/.env`)
 
 | Variable | Required | Description |
-|----------|----------|-------------|
-| `VITE_API_URL` | No | Defaults to `/api` in many setups; use full URL if API is on another host |
-| `VITE_SOCKET_URL` | No | If unset, client uses `window.location.origin` (works with Vite proxy and nginx) |
-| `VITE_GOOGLE_CLIENT_ID` | No | Enables Google button on login |
+|---|---|---|
+| `VITE_API_URL` | No | Backend API URL |
+| `VITE_SOCKET_URL` | No | Socket.IO server URL |
+| `VITE_GOOGLE_CLIENT_ID` | No | Google OAuth client ID |
 
-**Never commit `.env` files.** Only `.env.example` templates are in the repo.
+**Security:** Never commit `.env` files or expose private credentials. Use environment variables and platform secrets for production deployments.
 
 ---
 
-## Run with Docker
+## Docker Setup
 
-### Full stack
+DevConnect includes Dockerfiles and Docker Compose configuration for containerized development.
 
-Compose services: **mongodb**, **redis**, **server**, **web** (nginx).
+### Run the Full Stack
 
-- Compose sets `MONGO_URI`, `REDIS_URL`, and `CLIENT_URL` for containers; you still provide secrets in `server/.env`.
-- Optional Google client ID for the **built** frontend: set `VITE_GOOGLE_CLIENT_ID` in a root `.env` before `docker compose up`.
+From the repository root:
+
+```bash
+cp server/.env.example server/.env
+```
+
+Configure the required environment variables, then run:
 
 ```bash
 docker compose up -d --build
 ```
 
-### Infrastructure only
+Open:
 
-Run MongoDB and Redis in Docker while developing on the host:
+```text
+http://localhost
+```
+
+### Run Only Infrastructure
+
+To run MongoDB and Redis in Docker while developing the application locally:
 
 ```bash
 docker compose up -d mongodb redis
 ```
 
-Use in `server/.env`:
+Configure the backend connection strings accordingly.
 
-```env
-MONGO_URI=mongodb://127.0.0.1:27017/devconnect
-REDIS_URL=redis://127.0.0.1:6379
-```
+---
 
-### Production images (GHCR)
+## Testing
 
-After CI/CD pushes images, on a server with compose files and `server/.env`:
+DevConnect includes automated backend and frontend tests.
+
+### Backend Testing
+
+**Tools:** Node.js `node:test`, Supertest and MongoDB Memory Server.
+
+Run:
 
 ```bash
-export IMAGE_TAG=<commit-sha-or-latest>
-export SERVER_IMAGE=ghcr.io/<owner>/devconnect-server
-export WEB_IMAGE=ghcr.io/<owner>/devconnect-web
-docker compose -f docker-compose.yml -f docker-compose.prod.yml pull web server
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --no-build web server
+cd server
+npm test
+```
+
+Current test results:
+
+- 20 tests passed.
+- 0 failed.
+
+Coverage includes:
+- Authentication and login validation.
+- Protected routes and authorization.
+- Post creation and deletion.
+- Feed validation.
+- Comment creation and deletion.
+- Like toggling and concurrent like operations.
+- Connection requests and acceptance.
+- Health endpoint and CSRF protection.
+
+### Frontend Testing
+
+**Tools:** Vitest, jsdom and React Testing Library.
+
+Run:
+
+```bash
+cd client
+npm test
+```
+
+Current test results:
+
+- 5 tests passed.
+- 3 test files passed.
+
+Tests cover login validation, post interactions and feed states.
+
+### Additional Quality Checks
+
+Frontend:
+
+```bash
+cd client
+
+npm run lint
+npm run build
+```
+
+Backend:
+
+```bash
+cd server
+
+npm run check
+npm test
 ```
 
 ---
 
-## Local development
+## Load Testing
 
-| Service | Command | URL |
-|---------|---------|-----|
-| API | `cd server && npm run dev` | http://localhost:8000 |
-| Client | `cd client && npm run dev` | http://localhost:3000 |
-| Health | — | http://localhost:8000/health |
+Load testing was performed using **k6** against the backend health endpoint (`GET /health`).
 
-Vite proxies `/api` → `http://localhost:8000` (see `client/vite.config.js`).
+### Test: Up to 100 Virtual Users
 
-**OTP in dev:** If Google email env vars are empty, OTP codes appear in the **server terminal** instead of being emailed.
+| Metric | Result |
+|---|---:|
+| Maximum observed VUs | 99 |
+| Total HTTP requests | 12,392 |
+| HTTP request failures | 0% |
+| p95 response time | 3.45 ms |
+| Average response time | 1.60 ms |
+| Duration | 4 minutes |
 
-**Image uploads:** Avatar, cover, and post images go to Cloudinary; max upload size **5 MB**.
+### Test: Up to 200 Virtual Users
 
----
+| Metric | Result |
+|---|---:|
+| Maximum observed VUs | 199 |
+| Total HTTP requests | 26,213 |
+| HTTP request failures | 0% |
+| p95 response time | 3.18 ms |
+| Average response time | 1.51 ms |
+| Duration | 4 minutes |
 
-## Scripts & quality checks
+Both tests passed their configured k6 thresholds.
 
-| Location | Command | Purpose |
-|----------|---------|---------|
-| `client/` | `npm run dev` | Vite dev server |
-| `client/` | `npm run build` | Production build |
-| `client/` | `npm run lint` | ESLint |
-| `server/` | `npm run dev` | Nodemon API |
-| `server/` | `npm run start` | Production Node |
-| `server/` | `npm run check` | Syntax-check `server.js` |
-
-**Full check (matches CI):**
+Run the 200-VU test locally:
 
 ```bash
-cd client && npm ci && npm run lint && npm run build
-cd ../server && npm ci && npm run check
+BASE_URL=http://localhost:8000 k6 run load/k6/read-200.js
 ```
+
+**Important:** These were local load tests against the lightweight `/health` endpoint. They do not establish that the complete application, authenticated APIs, database operations or production infrastructure can handle 200 concurrent active users.
 
 ---
 
 ## CI/CD
 
-GitHub Actions live in `.github/workflows/`.
+DevConnect uses GitHub Actions for continuous integration and deployment verification.
 
-### CI (`ci.yml`)
+Workflow files:
 
-On push/PR to **`main`**:
+```text
+.github/workflows/
+├── ci.yml
+└── deploy-check.yml
+```
 
-1. Client — install, lint, build  
-2. Server — install, `npm run check`  
-3. Docker — `docker compose build web server` (stub `server/.env` from example)
+### Continuous Integration
 
-### CD (`cd.yml`)
+**Workflow:** `.github/workflows/ci.yml`
 
-On push to **`main`** or manual **workflow_dispatch**:
+Triggered on:
+- Pushes to `main`.
+- Pull requests targeting `main`.
 
-1. Build and push **`devconnect-server`** and **`devconnect-web`** to **GitHub Container Registry** (`latest`, `main`, commit SHA).  
-2. Optional **deploy** when repository variable **`ENABLE_DEPLOY`** = `true` and secrets are set.
+The workflow contains three jobs:
 
-| Secret / variable | Purpose |
-|-------------------|---------|
-| `ENABLE_DEPLOY` (variable) | Turn on SSH deploy job |
-| `VITE_GOOGLE_CLIENT_ID` | Optional; baked into client image at build |
-| `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_PATH` | SSH deploy target |
-| `GHCR_DEPLOY_TOKEN` | Pull private images on the VPS |
-| `DEPLOY_PORT` | Optional SSH port |
+**1. Server Checks and Tests**
+- Install dependencies using `npm ci`.
+- Run backend syntax checks.
+- Execute backend automated tests.
+
+**2. Client Lint, Test and Build**
+- Install frontend dependencies.
+- Run ESLint.
+- Execute frontend component tests.
+- Generate the production build.
+
+**3. Docker Build**
+- Validate Docker Compose configuration.
+- Build frontend and backend Docker images.
+- Runs after the server and client jobs succeed.
+
+### Continuous Deployment
+
+The backend is configured for automatic deployment to Render when changes are pushed to `main`.
+
+The frontend is deployed through Vercel.
+
+### Deployment Smoke Test
+
+**Workflow:** `.github/workflows/deploy-check.yml`
+
+Triggered after successful completion of the CI workflow on `main`, with an option for manual execution.
+
+The workflow:
+
+1. Retrieves the expected Git commit SHA.
+2. Polls the deployed backend health endpoint.
+3. Reads the deployed commit SHA from the health response.
+4. Compares the deployed SHA against the expected SHA.
+5. Passes only when the deployed commit matches and the backend reports a successful health status.
+6. Fails if verification does not succeed within the configured timeout.
+
+The backend exposes the Render-provided `RENDER_GIT_COMMIT` environment variable through the `/health` endpoint for deployment verification.
 
 ---
 
-## Production deployment notes
+## Production Deployment
 
-- Use strong, unique **JWT secrets** and HTTPS in front of nginx.
-- Set **`CLIENT_URL`** to your real frontend origin(s).
-- Configure **email OAuth** for OTP in production (do not rely on console OTP).
-- Make GHCR packages public or grant the deploy token **`read:packages`**.
-- MongoDB and Redis: managed services or persistent volumes if self-hosted.
-- Socket.IO behind nginx requires WebSocket upgrade headers (already in `client/nginx.conf`).
+| Component | Platform |
+|---|---|
+| Frontend | [Vercel](https://vercel.com/) |
+| Backend | [Render](https://render.com/) |
+| Database | MongoDB Atlas |
+| Media | Cloudinary |
+| Cache / Rate Limiting | Redis |
+
+### Deployment URLs
+
+- **Frontend:** https://dev-connect-theta-taupe.vercel.app/
+- **Backend:** https://devconnect-o1py.onrender.com/
+- **Health Check:** https://devconnect-o1py.onrender.com/health
+
+### Production Considerations
+
+- Use strong, unique JWT secrets.
+- Configure correct CORS origins through `CLIENT_URL`.
+- Use HTTPS for production communication.
+- Configure email credentials for OTP delivery.
+- Use managed MongoDB and Redis services where appropriate.
+- Configure Cloudinary credentials for image uploads.
+- Verify production environment variables after deployment.
 
 ---
 
 ## Troubleshooting
 
-| Issue | Things to check |
-|-------|------------------|
-| CORS errors | `CLIENT_URL` includes exact browser origin (scheme + host + port) |
-| 401 on all requests | Token expired; refresh flow; clock skew; correct `ACCESS_TOKEN_SECRET` |
-| Upload fails | Cloudinary env vars; file under 5 MB |
-| Redis not used | `REDIS_URL` set and Redis reachable; server log should say “Redis connected” |
-| Socket won’t connect | `VITE_SOCKET_URL` or same-origin proxy; JWT passed in `auth.token` |
-| Docker compose build fails | Create `server/.env` from example (compose references `env_file`) |
-| OTP never arrives | Configure Google email env vars or read OTP from server logs in dev |
+| Issue | Things to Check |
+|---|---|
+| CORS errors | Verify `CLIENT_URL` includes the exact frontend origin |
+| 401 responses | Check token validity, refresh flow and JWT secrets |
+| Image upload failures | Verify Cloudinary credentials and file size |
+| Redis not connecting | Verify `REDIS_URL` and Redis availability |
+| Socket.IO connection failures | Check `VITE_SOCKET_URL`, JWT and WebSocket configuration |
+| Docker Compose build failures | Ensure `server/.env` exists and required variables are configured |
+| OTP email not received | Check Google email configuration; development OTPs may appear in server logs |
+| Deployment verification failure | Check Render deployment status and the `deployedCommit` field returned by `/health` |
 
 ---
 
 ## License
 
-ISC (see `server/package.json`). Adjust this section if you add a root `LICENSE` file.
+ISC License (see `server/package.json`).
 
 ---
 
-**Questions or contributions:** open an issue or PR on [GitHub](https://github.com/Abhi-kumar23/DevConnect).
+## Contributing
+
+Contributions, bug reports and suggestions are welcome.
+
+Please open an issue or submit a pull request through the [GitHub repository](https://github.com/Abhi-kumar23/DevConnect).
