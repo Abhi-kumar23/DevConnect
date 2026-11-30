@@ -144,7 +144,7 @@ const testEmailConnection = async () => {
     console.log("✅ Gmail connection verified");
     return true;
   } catch (error) {
-    console.error("❌ Gmail connection failed:", error.message);
+    console.error("❌ Gmail connection failed:", error.response?.data || error.message);
     return false;
   }
 };
