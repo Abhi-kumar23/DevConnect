@@ -115,6 +115,7 @@ export const createApp = () => {
         res.status(200).json({
             status: "success",
             message: "Server is running",
+            deployedCommit: process.env.RENDER_GIT_COMMIT || null,
         });
     });
 

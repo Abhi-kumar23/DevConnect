@@ -11,6 +11,11 @@ test("GET /health should return 200", async () => {
     assert.equal(response.status, 200);
     assert.equal(response.body.status, "success");
     assert.equal(response.body.message, "Server is running");
+
+    assert.ok(
+        response.body.deployedCommit === null ||
+        typeof response.body.deployedCommit === "string"
+    );
 });
 
 test("Unknown route should return 404", async () => {
