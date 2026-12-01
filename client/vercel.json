@@ -3,6 +3,10 @@
     {
       "source": "/api/:path*",
       "destination": "https://devconnect-o1py.onrender.com/api/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ]
 }
